@@ -1,0 +1,42 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Xcode user state
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Generated application bundles and signing artifacts
+build/
+*.app
+*.dSYM
+*.ipa
+*.mobileprovision
+*.p12
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+auth.json
+state.json
+.codex/
+Login/
+Usage/
+*credentials*.json
+*secrets*.json
+*.pem
+*.key
+
+# Logs and editor files
+*.log
+.vscode/
+.idea/
+*~
