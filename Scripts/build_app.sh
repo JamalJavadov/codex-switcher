@@ -7,14 +7,23 @@ APP="$BUILD/Codex Account Switcher.app"
 CONTENTS="$APP/Contents"
 
 cd "$ROOT"
-swift build -c release
+typeset -a architectures=()
+if [[ ${1:-} == --universal && $# == 1 ]]; then
+  architectures=(--arch arm64 --arch x86_64)
+elif (( $# != 0 )); then
+  echo "Usage: $0 [--universal]" >&2
+  exit 2
+fi
+swift build -c release "${architectures[@]}"
+BIN_DIR=$(swift build -c release "${architectures[@]}" --show-bin-path)
 
 rm -rf "$APP" "$BUILD/AppIcon.iconset" "$BUILD/AppIcon.png"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$BUILD/AppIcon.iconset"
-cp "$ROOT/.build/release/CodexAccountSwitcher" "$CONTENTS/MacOS/CodexAccountSwitcher"
+cp "$BIN_DIR/CodexAccountSwitcher" "$CONTENTS/MacOS/CodexAccountSwitcher"
 cp "$ROOT/Resources/Info.plist" "$CONTENTS/Info.plist"
+cp "$ROOT/LICENSE" "$CONTENTS/Resources/LICENSE.txt"
 
-swift "$ROOT/Scripts/make_icon.swift" "$BUILD/AppIcon.png"
+swift "$ROOT/Scripts/make_icon.swift" "$ROOT/Resources/GoyAlma.png" "$BUILD/AppIcon.png"
 for spec in \
   "16 icon_16x16.png" "32 icon_16x16@2x.png" \
   "32 icon_32x32.png" "64 icon_32x32@2x.png" \
@@ -27,7 +36,7 @@ for spec in \
 done
 iconutil -c icns "$BUILD/AppIcon.iconset" -o "$CONTENTS/Resources/AppIcon.icns"
 
-codesign --force --deep --sign - "$APP"
+codesign --force --sign - "$APP"
 plutil -lint "$CONTENTS/Info.plist"
 codesign --verify --deep --strict "$APP"
 echo "$APP"

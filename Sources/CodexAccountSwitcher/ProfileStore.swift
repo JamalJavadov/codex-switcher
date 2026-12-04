@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct ProfileStore {
@@ -15,28 +16,27 @@ struct ProfileStore {
     }
 
     func load() throws -> PersistedState {
-        guard FileManager.default.fileExists(atPath: stateURL.path) else {
-            return PersistedState()
+        do { return try decode(Data(contentsOf: stateURL)) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return try backupData().map(decode) ?? PersistedState()
         }
-        let data = try Data(contentsOf: stateURL)
-        return try JSONDecoder.codexSwitcher.decode(PersistedState.self, from: data)
     }
 
     func save(_ state: PersistedState) throws {
-        try FileManager.default.createDirectory(
-            at: rootURL,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-        let data = try JSONEncoder.codexSwitcher.encode(state)
-        try data.write(to: stateURL, options: [.atomic])
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: stateURL.path)
+        let previous: Data?
+        do { previous = try Data(contentsOf: stateURL) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { previous = nil }
+        if let previous {
+            _ = try decode(previous)
+            try PrivateFile.write(previous, to: backupURL)
+        }
+        try PrivateFile.write(try JSONEncoder.codexSwitcher.encode(state), to: stateURL)
     }
 
     func loginDirectory(for id: UUID) -> URL {
         rootURL
             .appendingPathComponent("Login", isDirectory: true)
-            .appendingPathComponent(id.uuidString, isDirectory: true)
+            .appendingPathComponent("\(id.uuidString)-\(UUID().uuidString)", isDirectory: true)
     }
 
     func usageDirectory(for id: UUID) -> URL {
@@ -44,12 +44,49 @@ struct ProfileStore {
             .appendingPathComponent("Usage", isDirectory: true)
             .appendingPathComponent("\(id.uuidString)-\(UUID().uuidString)", isDirectory: true)
     }
-
-    func clearTemporaryDirectories() {
-        let fileManager = FileManager.default
-        try? fileManager.removeItem(at: rootURL.appendingPathComponent("Usage", isDirectory: true))
-        try? fileManager.removeItem(at: rootURL.appendingPathComponent("Login", isDirectory: true))
+    func lock() throws -> ProfileStoreLock {
+        try FileManager.default.createDirectory(
+            at: rootURL, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+        )
+        return try ProfileStoreLock(url: rootURL.appendingPathComponent("state.lock"))
     }
+
+    private var backupURL: URL { rootURL.appendingPathComponent("state.backup.json") }
+
+    private func backupData() throws -> Data? {
+        do { return try Data(contentsOf: backupURL) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
+    }
+
+    private func decode(_ data: Data) throws -> PersistedState {
+        let state = try JSONDecoder.codexSwitcher.decode(PersistedState.self, from: data)
+        guard Set(state.profiles.map(\.id)).count == state.profiles.count else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return state
+    }
+}
+
+final class ProfileStoreLock {
+    private let descriptor: Int32
+
+    init(url: URL) throws {
+        let file = open(url.path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard file >= 0 else { throw CocoaError(.fileWriteNoPermission) }
+        guard flock(file, LOCK_EX | LOCK_NB) == 0 else {
+            close(file)
+            throw ProfileStoreError.alreadyOpen
+        }
+        descriptor = file
+    }
+
+    deinit { close(descriptor) }
+}
+
+enum ProfileStoreError: LocalizedError {
+    case alreadyOpen
+
+    var errorDescription: String? { "Switcher-in başqa nüsxəsi profil faylını istifadə edir." }
 }
 
 extension JSONEncoder {

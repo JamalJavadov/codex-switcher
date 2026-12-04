@@ -1,58 +1,63 @@
-# Codex Account Switcher
+<p align="center">
+  <img src="Resources/GoyAlma.png" alt="GöyAlma blue apple mascot" width="128">
+</p>
 
-A native macOS utility for developers who work with multiple Codex accounts. See every account's Codex usage limits in one dashboard and switch accounts without manually replacing authentication files.
+<h1 align="center">Codex Account Switcher</h1>
 
-> This is an independent community project and is not affiliated with or endorsed by OpenAI.
+<p align="center">
+  A native macOS dashboard for your Codex accounts, built by <a href="https://itsgoyalma.com/az">GöyAlma</a>.
+</p>
 
-![Codex Account Switcher dashboard](docs/screenshots/dashboard.png)
+<p align="center">
+  <a href="https://github.com/JamalJavadov/codex-switcher/releases/latest/download/Codex-Account-Switcher-macOS.dmg"><strong>Download for macOS</strong></a>
+  · <a href="https://github.com/JamalJavadov/codex-switcher/releases/latest">Release notes</a>
+  · <a href="LICENSE">MIT license</a>
+</p>
 
-## Why it exists
+## Install on macOS
 
-Managing several Codex accounts normally means checking limits account by account, signing out, signing back in, and keeping track of which account is active. Codex Account Switcher brings that workflow into one focused desktop app.
+Codex Account Switcher requires **macOS 14 or later**. The universal build contains both Apple silicon and Intel executables. Desktop switching requires the [OpenAI desktop app](https://learn.chatgpt.com/docs/app), which is available for Apple silicon Macs. The [Codex CLI](https://github.com/openai/codex) also supports browser sign-in and quota lookups, including on Intel Macs with a compatible CLI build.
 
-## Features
+1. [Download the DMG](https://github.com/JamalJavadov/codex-switcher/releases/latest/download/Codex-Account-Switcher-macOS.dmg).
+2. Open the disk image and drag **Codex Account Switcher** into **Applications**.
+3. Open the app from **Applications**. In the Azerbaijani interface, choose **Hesab əlavə et** to import your current Codex account or sign in to another account through OpenAI in your browser.
 
-- Manage up to 10 Codex account profiles.
-- View the remaining percentage for each account's short-term and weekly limit windows.
-- Refresh one account or all accounts from a single dashboard.
-- Switch the active Codex account with one click.
-- Add the currently active account or connect another account through the official OpenAI browser login.
-- Keep authentication data in macOS Keychain rather than in the project or profile metadata file.
-- Automatically refresh usage information every five minutes.
-- Use a fully native dark-mode macOS interface built with SwiftUI.
+The GitHub build is ad-hoc signed and Apple notarization is unavailable for this release. If macOS blocks the first launch, verify that the file came from the GitHub release and compare it with the published SHA-256 checksum. Apple documents how to approve an individual trusted app in **System Settings → Privacy & Security**. [Apple’s first-launch instructions](https://support.apple.com/en-us/102445)
 
-## Add an account
+<details>
+<summary>Verify the download</summary>
 
-![Add a Codex account](docs/screenshots/add-account.png)
+Download the DMG and its `.sha256` file from the [same GitHub release](https://github.com/JamalJavadov/codex-switcher/releases/latest), save them together, and run this command in that directory.
 
-You can import the account currently active in Codex or open the official browser login flow for a different account. The app never asks for or stores your OpenAI password.
+```bash
+shasum -a 256 -c Codex-Account-Switcher-macOS.dmg.sha256
+```
 
-## Technology
+</details>
 
-- Swift 6
-- SwiftUI
-- macOS Security framework / Keychain Services
-- Swift Package Manager
-- Codex app-server protocol for rate-limit data
+## What you can do
 
-## Security model
+- Organize multiple accounts with names, labels, notes, colors, and drag-and-drop ordering.
+- See subscription plans, remaining quota, and the next reset in the Mac’s local time. Refresh one account or let the app refresh in the background.
+- Identify profiles using the same login or workspace. Accounts using the same login share a quota reading.
+- Import the active session with **Sinxronlaşdır** and switch profiles from the dashboard.
+- Explicitly request a measured increase in usage with **1% istifadə et**. This sends real Codex requests and can exceed one percentage point.
 
-- Authentication payloads are stored as Keychain generic-password items with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
-- Profile metadata contains names, labels, colors, timestamps, and the active profile ID only. It is written with `0600` permissions.
-- Temporary isolated `CODEX_HOME` directories used for login and usage checks are created with private permissions and removed after use.
-- The active Codex authentication file remains in the standard `~/.codex/auth.json` location expected by Codex.
-- Build output, environment files, authentication files, credentials, keys, and signing artifacts are excluded by `.gitignore`.
+![Codex Account Switcher dashboard with fictional profiles](docs/screenshots/dashboard.png)
 
-Read [SECURITY.md](SECURITY.md) before reporting a vulnerability or sharing diagnostic files.
+## Account switching and privacy
 
-## Requirements
+Switching uses file-based ChatGPT OAuth credentials in the selected `CODEX_HOME`, which defaults to `~/.codex`. Sign in through the official OpenAI browser flow. Saved authentication payloads are stored in macOS Keychain. The local profile file holds metadata such as display names, email labels, and preferences.
 
-- macOS 14 or later
-- Xcode 16+ or a Swift 6 toolchain
-- ChatGPT/Codex installed in `/Applications`, or the Codex executable available at `~/.local/bin/codex`
-- At least one Codex account for live usage data
+Save active Codex work before switching. The switcher asks Codex Desktop to quit, verifies the account identities, installs the selected credentials, and reopens Desktop. If a CLI session is still running, finish and close it before retrying. When an account launch fails, the switcher can roll back if the written credentials remain unchanged.
+
+The optional **1% istifadə et** action is limited to 12 requests per selected account and 10 minutes to start new requests. Batch mode uses one verified account per workspace. Delayed accounting and concurrent Codex requests can affect the observed change.
+
+See the [security policy](SECURITY.md) for reporting instructions and sensitive data handling.
 
 ## Build from source
+
+Install Xcode 16 or later, or a Swift 6 toolchain and the macOS build utilities.
 
 ```bash
 git clone https://github.com/JamalJavadov/codex-switcher.git
@@ -62,48 +67,16 @@ swift test
 open "build/Codex Account Switcher.app"
 ```
 
-The build script creates an ad-hoc signed application bundle locally. It does not produce a notarized distribution build.
-
-## How account switching works
-
-1. The selected profile's authentication payload is loaded from Keychain.
-2. If Codex is running, the app asks it to quit before changing the active authentication file.
-3. The current account is preserved in Keychain, and the selected account becomes the active `~/.codex/auth.json`.
-4. Codex is reopened with the selected account.
-
-Save any in-progress work before switching accounts.
-
-## Project structure
-
-```text
-.
-├── Package.swift
-├── Resources/
-│   └── Info.plist
-├── Scripts/
-│   ├── build_app.sh
-│   └── make_icon.swift
-├── Sources/CodexAccountSwitcher/
-├── Tests/CodexAccountSwitcherTests/
-└── docs/screenshots/
-```
-
-## Development
-
-Run the test suite:
+To explore the interface with fictional profiles, launch the bundled executable with preview mode enabled.
 
 ```bash
-swift test
+CODEX_SWITCHER_PREVIEW_DATA=1 "build/Codex Account Switcher.app/Contents/MacOS/CodexAccountSwitcher"
 ```
 
-Launch the safe preview dataset used for screenshots:
+To build the universal release with Xcode, run `./Scripts/package_release.sh`. The DMG and checksum are written to `build/`.
 
-```bash
-CODEX_SWITCHER_PREVIEW_DATA=1 swift run CodexAccountSwitcher
-```
+## Contribute
 
-Preview mode uses fictional `example.com` labels and never reads real account credentials.
+See the [contribution guide](CONTRIBUTING.md) and [issue tracker](https://github.com/JamalJavadov/codex-switcher/issues).
 
-## Contributing
-
-Contributions and focused bug reports are welcome. Please never attach `auth.json`, Keychain exports, login URLs, tokens, or other credentials to an issue.
+Codex Account Switcher is an independent MIT-licensed project by [GöyAlma](https://itsgoyalma.com/az), unaffiliated with OpenAI.
