@@ -1,33 +1,27 @@
 import AppKit
 import Foundation
 
-let output = CommandLine.arguments.dropFirst().first ?? "AppIcon.png"
+guard CommandLine.arguments.count == 3 else {
+    fatalError("Usage: swift Scripts/make_icon.swift mascot.png AppIcon.png")
+}
+let source = URL(fileURLWithPath: CommandLine.arguments[1])
+let output = URL(fileURLWithPath: CommandLine.arguments[2])
+guard let mascot = NSImage(contentsOf: source) else {
+    fatalError("Could not load the GöyAlma mascot")
+}
 let size = NSSize(width: 1024, height: 1024)
 let image = NSImage(size: size)
 image.lockFocus()
 
 let canvas = NSRect(origin: .zero, size: size)
 let background = NSGradient(colors: [
-    NSColor(calibratedRed: 0.10, green: 0.20, blue: 0.48, alpha: 1),
-    NSColor(calibratedRed: 0.35, green: 0.16, blue: 0.62, alpha: 1)
+    NSColor(srgbRed: 0.10, green: 0.20, blue: 0.40, alpha: 1),
+    NSColor(srgbRed: 0.024, green: 0.075, blue: 0.161, alpha: 1)
 ])!
 let path = NSBezierPath(roundedRect: canvas.insetBy(dx: 48, dy: 48), xRadius: 220, yRadius: 220)
 background.draw(in: path, angle: -45)
 
-NSColor.white.withAlphaComponent(0.10).setFill()
-NSBezierPath(ovalIn: NSRect(x: 470, y: 500, width: 520, height: 520)).fill()
-
-let symbolConfig = NSImage.SymbolConfiguration(pointSize: 420, weight: .bold)
-if let symbol = NSImage(systemSymbolName: "arrow.left.arrow.right", accessibilityDescription: nil)?.withSymbolConfiguration(symbolConfig) {
-    let symbolSize = symbol.size
-    let symbolRect = NSRect(
-        x: (size.width - symbolSize.width) / 2,
-        y: (size.height - symbolSize.height) / 2,
-        width: symbolSize.width,
-        height: symbolSize.height
-    )
-    symbol.draw(in: symbolRect, from: .zero, operation: .sourceOver, fraction: 1)
-}
+mascot.draw(in: canvas.insetBy(dx: 94, dy: 94), from: .zero, operation: .sourceOver, fraction: 1)
 
 image.unlockFocus()
 guard let tiff = image.tiffRepresentation,
@@ -35,4 +29,4 @@ guard let tiff = image.tiffRepresentation,
       let png = bitmap.representation(using: .png, properties: [:]) else {
     fatalError("İkon yaradıla bilmədi")
 }
-try png.write(to: URL(fileURLWithPath: output))
+try png.write(to: output)

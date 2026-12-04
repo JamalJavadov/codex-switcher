@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please use GitHub's private vulnerability reporting feature for this repository when available. If private reporting is unavailable, open a minimal issue asking for a private contact channel without including exploit details or sensitive data.
+Please use [GitHub's private vulnerability reporting](https://github.com/JamalJavadov/codex-switcher/security/advisories/new) to contact GöyAlma about a suspected vulnerability. Include the affected version and steps using fictional data.
 
 Never include any of the following in an issue, screenshot, log, or pull request:
 
@@ -23,7 +23,7 @@ Review the staged file list and run a secret scanner before every public push:
 
 ```bash
 git diff --cached --name-only
-git diff --cached
+gitleaks git --staged --redact
 ```
 
 If a credential was ever committed, removing the file from the latest commit is not enough. Revoke or rotate the credential first, then purge it from the repository history before publishing.

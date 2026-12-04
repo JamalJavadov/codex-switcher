@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
+import AppKit
+#endif
 
 extension Color {
     init(hex: String) {
@@ -10,4 +13,14 @@ extension Color {
         let blue = Double(value & 0xff) / 255
         self.init(red: red, green: green, blue: blue)
     }
+
+    #if canImport(AppKit)
+    func toHex() -> String? {
+        guard let nsColor = NSColor(self).usingColorSpace(.sRGB) else { return nil }
+        let r = Int(round(max(0, min(1, nsColor.redComponent)) * 255))
+        let g = Int(round(max(0, min(1, nsColor.greenComponent)) * 255))
+        let b = Int(round(max(0, min(1, nsColor.blueComponent)) * 255))
+        return String(format: "%02X%02X%02X", r, g, b)
+    }
+    #endif
 }
